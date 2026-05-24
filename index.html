@@ -11,34 +11,32 @@ href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
 
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css"/>
+
 <style>
 
 body{
-font-family:Arial,sans-serif;
+font-family:Arial;
 padding:20px;
 margin:0;
 }
 
-h1{
-text-align:center;
-}
-
 #map{
-height:500px;
+height:600px;
 width:100%;
 margin-top:20px;
 border-radius:10px;
 }
 
-input,button{
+input{
 padding:10px;
-margin:5px;
-font-size:16px;
+width:250px;
 }
 
-.results{
-margin-top:20px;
-font-size:20px;
+button{
+padding:10px;
+cursor:pointer;
 }
 
 </style>
@@ -49,60 +47,92 @@ font-size:20px;
 
 <h1>Pressure Washing Estimate Tool</h1>
 
-<input type="number" id="rate" value="0.30" step="0.01">
-<label>Price per ft²</label>
+<input
+type="text"
+id="address"
+placeholder="Enter customer address">
 
-<input type="number" id="minimum" value="200">
-<label>Minimum Price</label>
+<button onclick="searchAddress()">
+Search
+</button>
 
 <div id="map"></div>
-
-<div class="results">
-<p>Area: <span id="area">0</span> ft²</p>
-<p>Estimated Price: $<span id="price">0</span></p>
-</div>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
 
 <script>
 
 var map=L.map('map').setView([26.142,-81.794],13);
 
 L.tileLayer(
-'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
 {
-attribution:'© OpenStreetMap'
+attribution:'Esri'
 }
 ).addTo(map);
+
+var geocoder=L.Control.Geocoder.nominatim();
+
+function searchAddress(){
+
+let address=document.getElementById("address").value;
+
+geocoder.geocode(address,function(results){
+
+if(results.length>0){
+
+let latlng=results[0].center;
+
+map.setView(latlng,20);
+
+L.marker(latlng)
+.addTo(map);
+
+}
+
+});
+
+}
 
 var drawnItems=new L.FeatureGroup();
 
 map.addLayer(drawnItems);
 
 var drawControl=new L.Control.Draw({
+
 draw:{
+
 polygon:true,
 rectangle:true,
 circle:false,
 marker:false,
 polyline:false
+
 },
+
 edit:{
+
 featureGroup:drawnItems
+
 }
+
 });
 
 map.addControl(drawControl);
 
-map.on(L.Draw.Event.CREATED,function(event){
-
-var layer=event.layer;
+map.on(
+L.Draw.Event.CREATED,
+function(event){
 
 drawnItems.clearLayers();
 
-drawnItems.addLayer(layer);
+drawnItems.addLayer(
+event.layer
+);
 
 });
 
